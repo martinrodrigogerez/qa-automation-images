@@ -8,8 +8,8 @@ ENV QA_CONTAINER=true
 WORKDIR /qa
 COPY lib/ lib/
 ADD tests.tar.gz ./
-RUN mkdir -p src/main/resources/configfiles src/reports && echo 'testurl=https://www.saucedemo.com' > src/main/resources/configfiles/config.properties
+RUN mkdir -p src/main/resources/configfiles src/reports && printf '%s\n' 'testurl=https://www.saucedemo.com' 'validUser=standard_user' 'validPass=secret_sauce' 'invalidUser=invalid_demo' 'invalidPass=invalid_demo' 'emptyField=' > src/main/resources/configfiles/config.properties
 RUN chown -R nobody:nogroup /qa
 ENV HOME=/tmp
 USER nobody
-ENTRYPOINT ["java", "-Duser.home=/tmp", "-Dwebdriver.chrome.driver=/usr/bin/chromedriver", "-cp", "classes:lib/*", "org.testng.TestNG", "local.xml"]
+ENTRYPOINT ["java", "-Duser.home=/tmp", "-Dwebdriver.chrome.driver=/usr/bin/chromedriver", "-cp", "classes:lib/*", "org.testng.TestNG", "-verbose", "2", "local.xml"]
