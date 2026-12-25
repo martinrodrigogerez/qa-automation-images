@@ -1,0 +1,27 @@
+name: Verify public Docker downloads
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Verify release assets without authentication
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in fakestore saucedemo orangehrm demoblaze; do
+            version=1.0.0
+            if [[ "$name" == demoblaze ]]; then version=1.0.1; fi
+            curl -fsSL --retry 3 "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/v$version" -o release.json
+            archive="$name-qa-$version.tar.gz"
+            digest=$(jq -er --arg file "$archive" '.assets[] | select(.name == $file) | .digest | sub("^sha256:"; "")' release.json)
+            curl -fsSL --retry 3 -o "$archive" "https://github.com/$GITHUB_REPOSITORY/releases/download/v$version/$archive"
+            echo "$digest  $archive" | sha256sum -c -
+            docker load -i "$archive"
+            tag="martinrodrigogerez/$name-qa:$version"
+            test "$(docker image inspect "$tag" --format '{{.Os}}/{{.Architecture}}')" = linux/amd64
+            docker image inspect "$tag" --format '{{json .Config.Entrypoint}}'
+          done

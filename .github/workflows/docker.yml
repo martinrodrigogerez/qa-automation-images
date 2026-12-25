@@ -13,17 +13,20 @@ on:
         default: false
 permissions:
   contents: read
+env:
+  VERSION: ${{ inputs.project == 'demoblaze' && '1.0.1' || '1.0.0' }}
 jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
       PROJECT: ${{ inputs.project }}
-      TAG: martinrodrigogerez/${{ inputs.project }}-qa:1.0.0
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Set tag
+        run: echo "TAG=martinrodrigogerez/$PROJECT-qa:$VERSION" >> "$GITHUB_ENV"
       - name: Resolve pinned libraries
         if: inputs.project == 'orangehrm' || inputs.project == 'saucedemo'
         run: python3 resolve.py "$PROJECT"
@@ -43,8 +46,8 @@ jobs:
         if: inputs.publish
         run: |
           set -eo pipefail
-          docker save "$TAG" | gzip > "$PROJECT-qa-1.0.0.tar.gz"
-          sha256sum "$PROJECT-qa-1.0.0.tar.gz"
+          docker save "$TAG" | gzip > "$PROJECT-qa-$VERSION.tar.gz"
+          sha256sum "$PROJECT-qa-$VERSION.tar.gz"
       - uses: actions/upload-artifact@v4
         if: inputs.publish
         with:
@@ -62,6 +65,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: image
-      - run: gh release upload v1.0.0 *.tar.gz --repo "$GITHUB_REPOSITORY"
+      - run: gh release upload "v$VERSION" *.tar.gz --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
