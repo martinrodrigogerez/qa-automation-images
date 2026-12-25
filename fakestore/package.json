@@ -1,0 +1,6 @@
+{
+  "name": "fakestore-qa",
+  "private": true,
+  "scripts": {"test": "newman run MetodosFakeStoreAPI.postman_collection.json --timeout-request 15000"},
+  "dependencies": {"newman": "6.2.3"}
+}

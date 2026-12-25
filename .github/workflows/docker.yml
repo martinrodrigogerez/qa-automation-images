@@ -1,0 +1,66 @@
+name: Verify and distribute Docker images
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Image to test
+        type: choice
+        options: [fakestore, saucedemo, orangehrm]
+        required: true
+      publish:
+        description: Attach verified image to the release
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PROJECT: ${{ inputs.project }}
+      TAG: martinrodrigogerez/${{ inputs.project }}-qa:1.0.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Resolve pinned libraries
+        if: inputs.project != 'fakestore'
+        run: python3 resolve.py "$PROJECT"
+      - name: Build
+        run: docker build -t "$TAG" "$PROJECT"
+      - name: Run tests
+        run: |
+          set -eo pipefail
+          docker run --rm --shm-size=2g "$TAG" | tee results.txt
+          case "$PROJECT" in
+            orangehrm) grep -F 'OK (6 tests)' results.txt ;;
+            saucedemo) grep -E 'Total tests run: 5, Passes: 5, Failures: 0, Skips: 0' results.txt ;;
+            fakestore) grep -E 'assertions[^0-9]+29[^0-9]+0' results.txt ;;
+          esac
+      - name: Export
+        if: inputs.publish
+        run: |
+          set -eo pipefail
+          docker save "$TAG" | gzip > "$PROJECT-qa-1.0.0.tar.gz"
+          sha256sum "$PROJECT-qa-1.0.0.tar.gz"
+      - uses: actions/upload-artifact@v4
+        if: inputs.publish
+        with:
+          name: image
+          path: "*.tar.gz"
+          compression-level: 0
+          retention-days: 2
+  publish:
+    if: inputs.publish
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: image
+      - run: gh release upload v1.0.0 *.tar.gz --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
