@@ -1,6 +1,21 @@
 {
   "name": "fakestore-qa",
   "private": true,
-  "scripts": {"test": "newman run MetodosFakeStoreAPI.postman_collection.json --timeout-request 15000"},
-  "dependencies": {"newman": "6.2.3"}
+  "scripts": {
+    "test": "newman run MetodosFakeStoreAPI.postman_collection.json --timeout-request 15000"
+  },
+  "dependencies": {
+    "newman": "6.2.3"
+  },
+  "overrides": {
+    "handlebars": "^4.7.10",
+    "flatted": "^3.4.2",
+    "jose": "^4.15.5",
+    "lodash": "^4.17.24",
+    "node-forge": "^1.4.4",
+    "qs": "^6.16.1",
+    "semver": "^7.8.6",
+    "underscore": "^1.13.8",
+    "uuid": "11.1.1"
+  }
 }

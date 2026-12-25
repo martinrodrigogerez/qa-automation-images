@@ -14,7 +14,7 @@ jobs:
           set -euo pipefail
           for name in fakestore saucedemo orangehrm demoblaze; do
             version=1.0.0
-            if [[ "$name" == demoblaze ]]; then version=1.0.1; fi
+            if [[ "$name" == demoblaze || "$name" == fakestore ]]; then version=1.0.1; fi
             curl -fsSL --retry 3 "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/v$version" -o release.json
             archive="$name-qa-$version.tar.gz"
             digest=$(jq -er --arg file "$archive" '.assets[] | select(.name == $file) | .digest | sub("^sha256:"; "")' release.json)

@@ -14,7 +14,7 @@ on:
 permissions:
   contents: read
 env:
-  VERSION: ${{ inputs.project == 'demoblaze' && '1.0.1' || '1.0.0' }}
+  VERSION: ${{ (inputs.project == 'demoblaze' || inputs.project == 'fakestore') && '1.0.1' || '1.0.0' }}
 jobs:
   verify:
     runs-on: ubuntu-latest
